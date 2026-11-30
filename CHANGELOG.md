@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [v4.15.1] – 2026-11-30
+
+### Fixed
+- **Indoor correction no longer jumps to 0** (#18): it was stepped – 0.3 °C or more below target
+  gave +1.0 × gain, closer gave 0. With the house sitting right at −0.3 °C, a sensor flicker of
+  0.1 °C switched it between 0 and 1.0 × gain every few minutes (and moved the calculated offset
+  with it). It is now smooth: 0 within ±0.1 °C, then linear to the same values as before
+  (+1.0 at −0.3 °C, +2.0 at −0.8 °C; −0.7 at +0.3 °C, −1.5 at +0.8 °C). Between 0.1 and 0.3 °C
+  from target it now corrects a little (before 0). Reported by TheMiZMiZ.
+
+---
+
 ## [v4.15] – 2026-11-26
 
 ### Added

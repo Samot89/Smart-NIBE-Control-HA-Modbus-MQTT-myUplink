@@ -1,5 +1,5 @@
 blueprint:
-  name: Smart NIBE – Adaptive Heat Curve Control (MQTT/Modbus or myUplink) v4.15
+  name: Smart NIBE – Adaptive Heat Curve Control (MQTT/Modbus or myUplink) v4.15.1
   description: |
     Adaptive control of a NIBE heat pump: smoothly adjusts the heat curve offset
     (register 47011) – never switches the compressor on/off.
@@ -686,17 +686,22 @@ action:
           {{ (0 - temp_outdoor | float) / 10 }}
         {% else %}0{% endif %}
 
-      # 5. INDOOR CORRECTION (non-linear response)
+      # 5. INDOOR CORRECTION (non-linear, smooth since v4.15.1)
+      # 0 within ±0.1 °C, then linear: below target +1.0 at −0.3 and +2.0 at −0.8 °C,
+      # above target −0.7 at +0.3 and −1.5 at +0.8 °C. Before, steps at ±0.3 °C made a
+      # sensor flicker of 0.1 °C jump the correction between 0 and 1.0 × gain.
       gain_value: "{{ states(gain_ent) | float(1.2) }}"
       bias_value: "{{ states(bias_ent) | float(0) }}"
       temp_diff: "{{ temp_indoor | float - (target_temp_var | float + bias_value | float) }}"
       indoor_correction: >
         {% set d = temp_diff | float %}
-        {% if d >= 0.8 %}-1.5
-        {% elif d >= 0.3 %}-0.7
-        {% elif d <= -0.8 %}2.0
-        {% elif d <= -0.3 %}1.0
-        {% else %}0.0{% endif %}
+        {% set a = d | abs %}
+        {% set c1, c2 = (1.0, 2.0) if d < 0 else (0.7, 1.5) %}
+        {% if a <= 0.1 %}{% set v = 0 %}
+        {% elif a <= 0.3 %}{% set v = c1 * (a - 0.1) / 0.2 %}
+        {% elif a <= 0.8 %}{% set v = c1 + (c2 - c1) * (a - 0.3) / 0.5 %}
+        {% else %}{% set v = c2 %}{% endif %}
+        {{ (v if d < 0 else -v) | round(3) }}
 
       # 6. CHEAP 6H BLOCK BONUS
       cheap_block_bonus: >
@@ -859,7 +864,7 @@ action:
           {
             "status": status_text,
             "metadata": {
-              "version": "4.15",
+              "version": "4.15.1",
               "timestamp": now().isoformat(),
               "components_count": 7
             },

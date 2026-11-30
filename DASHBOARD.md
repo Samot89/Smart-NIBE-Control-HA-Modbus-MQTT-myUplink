@@ -103,11 +103,12 @@ Else:
 ```
 diff = t_indoor - (t_target + bias)
 
-If diff >= +0.8°C  → -1.5
-If diff >= +0.3°C  → -0.7
-If diff <= -0.8°C  → +2.0
-If diff <= -0.3°C  → +1.0
-Else               → 0
+|diff| <= 0.1°C   → 0
+diff  = -0.3°C    → +1.0
+diff <= -0.8°C    → +2.0
+diff  = +0.3°C    → -0.7
+diff >= +0.8°C    → -1.5
+linear in between (v4.15.1; before: steps at ±0.3 / ±0.8)
 ```
 
 ### 6h block bonus:

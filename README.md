@@ -1,6 +1,6 @@
 # 🏠 Smart NIBE Control – Adaptive Heat Pump Control (MQTT/Modbus or myUplink)
 
-[![Version](https://img.shields.io/badge/version-v4.15-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v4.15.1-blue)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/Home%20Assistant-Blueprint-41BDF5?logo=homeassistant)](https://www.home-assistant.io/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -75,7 +75,7 @@ It needs a price list – supported sources and a helper for the core Nord Pool 
 ```
 temp_diff = indoor_temperature − (target_temperature + indoor_bias)
 ```
-Correction is non-linear (±0.3, ±0.7, ±1.5) and multiplied by `indoor_response_gain`.
+Correction is non-linear and smooth (v4.15.1): 0 within ±0.1 °C, below target +1.0 at −0.3 °C and +2.0 at −0.8 °C, above target −0.7 at +0.3 °C and −1.5 at +0.8 °C, linear in between. It is multiplied by `indoor_response_gain`.
 
 ---
 
