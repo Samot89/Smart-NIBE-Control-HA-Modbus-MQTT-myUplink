@@ -1,5 +1,5 @@
 blueprint:
-  name: Smart NIBE – Adaptive Heat Curve Control (MQTT/Modbus or myUplink) v4.15.1
+  name: Smart NIBE – Adaptive Heat Curve Control (MQTT/Modbus or myUplink) v4.16
   description: |
     Adaptive control of a NIBE heat pump: smoothly adjusts the heat curve offset
     (register 47011) – never switches the compressor on/off.
@@ -148,6 +148,20 @@ blueprint:
           min: 0.1
           max: 100
           step: 0.1
+
+    simulation_switch:
+      name: 🧪 Simulation switch (optional)
+      description: >
+        An input_boolean (or switch). While it is ON, everything is calculated as usual (status,
+        debug), but nothing is written to the NIBE – the status starts with "SIMULATION ·" and the
+        logbook shows what would have been written. History, last-write timestamp and notifications
+        are not touched. Empty or OFF = normal operation.
+      default: none
+      selector:
+        entity:
+          domain:
+            - input_boolean
+            - switch
 
     hdo:
       name: ⚡ HDO binary sensor (optional)
@@ -481,6 +495,8 @@ action:
       bias_ent: !input indoor_bias
       gain_ent: !input response_gain
       hdo_ent: !input hdo
+      sim_ent: !input simulation_switch
+      simulation: "{{ sim_ent not in [none, '', 'none'] and is_state(sim_ent, 'on') }}"
       last_write_ent: !input last_write_helper
       # Optional inputs: `default: none` is the string "none" in YAML, not null,
       # and a cleared selector can give "". Treat all of them as "not configured".
@@ -843,7 +859,7 @@ action:
         {% set b = block_reason | trim %}
         {% set sn = step_note | trim %}
         {% set c = ' (calculated ' ~ ('%.2f' | format(raw_calc | float)) ~ (', ' ~ sn if sn else '') ~ ')' %}
-        {% if not offset_available %}Waiting – current offset unavailable
+        {{ 'SIMULATION · ' if simulation else '' }}{% if not offset_available %}Waiting – current offset unavailable
         {%- elif missing_inputs | trim %}Holding at {{ curr_offset | int }} – unavailable: {{ missing_inputs | trim }}
         {%- elif write_pending %}Offset {{ last_written_offset | int }} written {{ minutes_since_hist_write | int }} min ago – waiting for NIBE to report it (still shows {{ curr_offset | int }})
         {%- elif offset_change | int == 0 %}Holding at {{ curr_offset | int }}{{ c }}{{ ': ' ~ r if r else '' }}
@@ -864,7 +880,7 @@ action:
           {
             "status": status_text,
             "metadata": {
-              "version": "4.15.1",
+              "version": "4.16",
               "timestamp": now().isoformat(),
               "components_count": 7
             },
@@ -952,6 +968,7 @@ action:
             },
             "decision": {
               "will_write": will_write,
+              "simulation": simulation,
               "write_pending": write_pending,
               "blocked_by": block_reason | trim,
               "missing_inputs": missing_inputs | trim,
@@ -981,6 +998,19 @@ action:
     value_template: "{{ allow_write_by_time or comfort_override }}"
   - condition: template
     value_template: "{{ not write_pending }}"
+
+  # SIMULATION – log what would be written and stop before anything reaches the NIBE
+  - if:
+      - condition: template
+        value_template: "{{ simulation }}"
+    then:
+      - service: logbook.log
+        data:
+          name: "Smart NIBE"
+          message: >-
+            [SIM] would write offset {{ curr_offset | int }} → {{ offset_final | int }}{{ ': ' ~ (status_reasons | trim) if status_reasons | trim else '' }}
+          entity_id: "{{ sim_ent }}"
+      - stop: "Simulation – nothing written"
 
   - choose:
       - conditions:

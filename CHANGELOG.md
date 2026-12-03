@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [v4.16] – 2026-12-03
+
+### Added
+- **Simulation switch** (optional, #19): select an input_boolean / switch; while it is on, everything
+  is calculated and shown (status starts with *"SIMULATION ·"*, debug `decision.simulation`), but
+  nothing is written to the NIBE – the logbook shows *"[SIM] would write offset -2 → -1: …"* instead.
+  History, last-write timestamp and notifications are not touched. Idea by TheMiZMiZ.
+
+---
+
 ## [v4.15.1] – 2026-11-30
 
 ### Fixed

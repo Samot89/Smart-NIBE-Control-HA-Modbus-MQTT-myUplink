@@ -376,6 +376,22 @@ actions:
 
 ---
 
+### 🔹 Optional: simulation switch (v4.16)
+
+Try new settings or a new version **without touching the heat pump**. Create a toggle helper
+(*Settings → Devices & services → Helpers → Create helper → Toggle*, e.g. `input_boolean.nibe_simulation`)
+and select it as *🧪 Simulation switch* in the blueprint. While it is **on**:
+
+- everything is calculated as usual – status, debug payload, automation trace
+- the status starts with **"SIMULATION ·"**, e.g. *"SIMULATION · Raising offset -2 → -1 (calculated -0.80): …"*
+- whenever it would write, the logbook of the toggle shows *"[SIM] would write offset -2 → -1: …"*
+- **nothing is written** to the NIBE, and the history, the last-write timestamp and the
+  notifications are left alone
+
+Switch it off and the blueprint continues normally. Put the toggle on your dashboard next to the status card.
+
+---
+
 ### 🔹 Optional: HDO / grid blocking
 
 `binary_sensor.hdo`
