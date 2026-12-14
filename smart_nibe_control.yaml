@@ -1,5 +1,5 @@
 blueprint:
-  name: Smart NIBE – Adaptive Heat Curve Control (MQTT/Modbus or myUplink) v4.16
+  name: Smart NIBE – Adaptive Heat Curve Control (MQTT/Modbus or myUplink) v4.16.1
   description: |
     Adaptive control of a NIBE heat pump: smoothly adjusts the heat curve offset
     (register 47011) – never switches the compressor on/off.
@@ -783,13 +783,7 @@ action:
         {% else %}{{ min_change_limit | int }}{% endif %}
 
   - variables:
-      last_write_ts: >
-        {% if not last_write_set %}0
-        {% else %}
-          {% set dt = state_attr(last_write_ent, 'datetime') %}
-          {% if dt is none %}{% set dt = states(last_write_ent) %}{% endif %}
-          {{ as_timestamp(dt, 0) | float }}
-        {% endif %}
+      last_write_ts: "{{ as_timestamp(states(last_write_ent), 0) | float if last_write_set else 0 }}"
       minutes_since_write: "{{ ((now_timestamp - last_write_ts) / 60) | round(1) }}"
       comfort_override: "{{ comfort_delta | float > 0 and temp_diff | float | abs >= comfort_delta | float }}"
       allow_write_by_time: >
@@ -880,7 +874,7 @@ action:
           {
             "status": status_text,
             "metadata": {
-              "version": "4.16",
+              "version": "4.16.1",
               "timestamp": now().isoformat(),
               "components_count": 7
             },

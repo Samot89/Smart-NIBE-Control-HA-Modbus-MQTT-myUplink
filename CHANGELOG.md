@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [v4.16.1] – 2026-12-14
+
+### Fixed
+- Spook repair *"reads attributes I couldn't find – datetime of input_datetime…"*: the last write
+  time was first looked up in an attribute that `input_datetime` does not have, then read from the
+  state. The useless lookup is gone; the minimum write interval worked correctly all along (#20).
+
+---
+
 ## [v4.16] – 2026-12-03
 
 ### Added
